@@ -5,6 +5,7 @@
 :root {
   --bg: #ffffff;
   --bg-alt: #f5f5f3;
+  --builder-bg: #f5e9e1;
   --text: #111111;
   --muted: #6b6b6b;
   --border: #e4e4e0;
@@ -374,6 +375,10 @@ nav a:hover { color: var(--text); }
 #builder[hidden] { display: none; }
 /* The suggestion is pulled on from beyond the screen's edge; no sideways scroll meanwhile. */
 #builder { overflow-x: clip; }
+/* Build your job stands out from the grey and white sections around it: a
+   light wash of the corten accent, with the cards and fields on white. */
+#builder.section-alt { background: var(--builder-bg); }
+#builder .builder-result, #builder .q input[type="number"] { background: var(--bg); }
 .builder { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px clamp(24px, 5vw, 64px); align-items: start; }
 .builder .section-head { grid-column: 1 / -1; margin-bottom: 8px; }
 .builder-form { display: grid; gap: 28px; }
