@@ -605,7 +605,7 @@ const page = ({ title, desc = description, home = false, path = "", body }) => {
         <a href="${at}#pricing">${pricingHeading}</a>
         ${plansSection ? `<a href="${at}#plans">${esc(plans.heading || PLANS_PACKAGE)}</a>` : ""}
         ${hasWork ? `<a href="${at}#work">Work</a>` : ""}
-        <a href="book.html"${path === "book.html" ? ' aria-current="page"' : ""}>Book</a>
+        <a class="nav-builder" href="${at}#builder">Build your job</a>
       </nav>
     </div>
   </header>
@@ -637,7 +637,9 @@ const home = page({
           ${site.eyebrow ? `<p class="eyebrow">${esc(site.eyebrow)}</p>` : ""}
           <h1>${esc(site.tagline)}</h1>
           <p class="lede">${ledeHtml}</p>
-          <p class="hero-actions"><a class="button" href="book.html">${bookLabel}</a> <a class="button button-builder" href="#builder" data-builder-link hidden>Build your job</a></p>
+          <!-- One way in: Build your job, which ends at the booking form with the
+               job filled in. Without JavaScript it can't run, so book directly. -->
+          <p class="hero-actions"><a class="button button-builder" href="#builder" data-builder-link hidden>Build your job</a><noscript><a class="button" href="book.html">${bookLabel}</a></noscript></p>
         </div>
         <div class="hero-art">${planSvg}</div>
       </div>
@@ -692,7 +694,7 @@ const home = page({
           <h2 id="contact-heading">Book a scan</h2>
           ${site.about ? `<p>${esc(site.about)}</p>` : ""}
           ${site.area ? `<p class="muted">${esc(site.area)}</p>` : ""}
-          <p><a class="button" href="book.html">${bookLabel}</a></p>
+          <p><a class="button" href="#builder">Build your job</a></p>
         </div>
         <div class="contact-lines">
           ${contactLines}

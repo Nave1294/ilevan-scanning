@@ -547,18 +547,20 @@ body:has(.thanks) { animation: page-in 0.6s ease both; }
 
   /* Header: the name and one button. */
   .header-inner { height: 60px; }
-  .site-header nav a:not([href="book.html"]) { display: none; }
+  .site-header nav a:not(.nav-builder) { display: none; }
   /* Both at least 44px tall, a comfortable thumb target. */
   .brand { padding: 9px 0; }
-  .site-header nav a[href="book.html"] {
-    display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px;
-    background: var(--text); color: var(--bg); font-size: 14px; font-weight: 600;
+  .site-header nav .nav-builder {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px;
+    background: var(--text); color: var(--bg); font-size: 14px; font-weight: 600; white-space: nowrap;
   }
-  /* Not on the booking page itself. After the rule above, which would
-     otherwise win. */
-  .site-header nav a[aria-current="page"] { display: none; }
 
-  /* Hero: headline, one sentence, two buttons. */
+  @media (max-width: 360px) {
+    .site-header nav .nav-builder { padding: 0 13px; font-size: 13px; }
+    .brand { gap: 8px; }
+  }
+
+  /* Hero: headline, one sentence, and the way into Build your job. */
   .hero { padding: 36px 0 40px; }
   .hero:has(.hero-back) { padding-top: 16px; }
   .hero-back { margin-bottom: 24px; }
