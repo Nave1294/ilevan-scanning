@@ -1423,6 +1423,7 @@ if (builder) {
         zillow: { pkg: "Basic", why: "A Zillow tour and Zillow plan show on your Zillow rental listing, free to host, and work again each time the unit turns over." },
         own: { pkg: "Pro", why: "A branded tour and marketing floor plan for your own site and every rental listing, reused each time the unit turns over." },
         both: { pkg: "Complete", why: "The Zillow tour and Zillow plan for Zillow Rentals, and the branded tour and marketing floor plan for everywhere else, reused at every turnover." },
+        neither: { pkg: "Plan only", why: "No tour needed: a marketing floor plan for your rental listing photos, reused each time the unit turns over." },
       }[val("where")];
     if (val("kind") === "commercial")
       return { pkg: "Pro", why: "Zillow is for homes, so a branded tour is the way to show commercial space, with a marketing floor plan." };
@@ -1430,6 +1431,7 @@ if (builder) {
       zillow: { pkg: "Basic", why: "A Zillow tour and Zillow plan are all a Zillow or Redfin listing needs." },
       own: { pkg: "Pro", why: "A branded tour for your own website, social, email and anywhere else, with a marketing floor plan." },
       both: { pkg: "Complete", why: "The Zillow tour and Zillow plan for Zillow and Redfin, and the branded tour and marketing floor plan for everywhere else." },
+      neither: { pkg: "Plan only", why: "No tour needed: a marketing floor plan for your listing photos and the MLS." },
     }[val("where")];
   };
 
