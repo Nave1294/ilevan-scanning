@@ -368,8 +368,11 @@ nav a:hover { color: var(--text); }
 .booking .check input { width: 18px; height: 18px; padding: 0; accent-color: var(--accent); }
 
 /* ---------- hero second action ---------- */
-.hero-actions { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
-.hero-actions .text-link[hidden] { display: none; }
+.hero-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* The way into Build your job, in its section's corten wash. */
+.button-builder { background: var(--builder-bg); color: var(--text); box-shadow: inset 0 0 0 1px #e8d3c5; }
+.button-builder:hover { background: #ecd8cb; color: var(--text); }
+.hero-actions .button[hidden] { display: none; }
 
 /* ---------- job builder ---------- */
 #builder[hidden] { display: none; }
@@ -567,11 +570,10 @@ body:has(.thanks) { animation: page-in 0.6s ease both; }
   .hero h1 { font-size: 36px; line-height: 1.08; margin-bottom: 14px; max-width: none; }
   .lede { font-size: 17px; margin-bottom: 28px; }
   .hero-actions { display: grid; gap: 12px; margin: 0; }
-  .hero-actions .button, .hero-actions .text-link {
+  .hero-actions .button {
     display: block; text-align: center; padding: 15px 22px; font-size: 16px; border-radius: 999px;
   }
-  .hero-actions .text-link { border: 1.5px solid var(--text); color: var(--text); text-decoration: none; }
-  .hero-actions .text-link[hidden] { display: none; }
+  .hero-actions .button[hidden] { display: none; }
 
   /* Build your job. */
   .builder { display: block; }

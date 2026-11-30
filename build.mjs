@@ -636,7 +636,7 @@ const home = page({
           ${site.eyebrow ? `<p class="eyebrow">${esc(site.eyebrow)}</p>` : ""}
           <h1>${esc(site.tagline)}</h1>
           <p class="lede">${ledeHtml}</p>
-          <p class="hero-actions"><a class="button" href="book.html">${bookLabel}</a> <a class="text-link" href="#builder" data-builder-link hidden>Help me choose</a></p>
+          <p class="hero-actions"><a class="button" href="book.html">${bookLabel}</a> <a class="button button-builder" href="#builder" data-builder-link hidden>Build your job</a></p>
         </div>
         <div class="hero-art">${planSvg}</div>
       </div>
