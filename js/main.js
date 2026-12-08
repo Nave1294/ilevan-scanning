@@ -1259,6 +1259,7 @@ if (booking) {
   const sentDeliverables = booking.querySelector("[data-book-deliverables]");
   const sentEstimate = booking.querySelector("[data-book-estimate-field]");
   const sentBreakdown = booking.querySelector("[data-book-breakdown-field]");
+  const sentContract = booking.querySelector("[data-book-contract]");
   const subject = booking.querySelector('input[name="_subject"]');
   const addonsBox = booking.querySelector("[data-addons]");
   const addons = [...booking.querySelectorAll("[data-addon]")];
@@ -1325,6 +1326,18 @@ if (booking) {
     sentDeliverables.value = items.join("; ") || (pkg.value === "Not sure" ? "Not sure yet" : "");
     sentEstimate.value = q ? describe(q, "") : "";
     sentBreakdown.value = q ? breakdownText(q) : "";
+    // A link, for Evan, to this job's contract. The job rides after the #,
+    // which a browser never sends to a server.
+    if (sentContract) {
+      const get = (id) => booking.querySelector(`#${id}`)?.value.trim() || "";
+      const c = new URLSearchParams({ package: job.pkg, sqft: String(sqft || "") });
+      if (job.addons.length) c.set("addons", job.addons.join("|"));
+      if (job.tour) c.set("tour", "1");
+      if (job.changes) c.set("changes", String(job.changes));
+      if (job.revisions) c.set("revisions", String(job.revisions));
+      for (const [k, id] of [["name", "name"], ["company", "brokerage"], ["email", "email"], ["phone", "phone"], ["address", "address"]]) if (get(id)) c.set(k, get(id));
+      sentContract.value = isPlans(job.pkg) || pricing.tiers.some((t) => t.name === job.pkg) ? `${new URL("contract.html", location.href).href}#${c}` : "";
+    }
     // "New booking: Pro, 1,500 sq ft" reads at a glance in the inbox.
     subject.value = ["New booking", [pkg.value, sqft ? `${sqft.toLocaleString("en-US")} sq ft` : ""].filter(Boolean).join(", ")]
       .filter(Boolean)
@@ -2423,3 +2436,129 @@ if (mascot && "IntersectionObserver" in window) {
   }, { threshold: 0.4 }).observe(mascot);
 }
 
+
+// ---------- the contract page ----------
+// For Evan only: each booking email links here with the job after the #.
+// The page fills in a contract for that job, with only the sections it
+// needs, from the same prices the site quotes. Fields on the left change
+// the job or the terms and rebuild the contract; the contract itself can be
+// edited in place before printing.
+const contractPage = document.querySelector("[data-contract]");
+if (contractPage && pricing) {
+  const C = JSON.parse(document.getElementById("contract-data").textContent);
+  const form = contractPage.querySelector("[data-contract-form]");
+  const paper = contractPage.querySelector("[data-contract-paper]");
+  const f = (name) => form.elements[name];
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // Fill the fields: the defaults, then whatever the booking sent.
+  const sent = new URLSearchParams(location.hash.slice(1));
+  const today = new Date();
+  f("date").value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  for (const k of ["hourly", "meetings", "meetingFee", "paymentDays", "deposit"]) f(k).value = C[k];
+  for (const k of ["name", "company", "email", "phone", "address", "sqft", "changes"]) if (sent.get(k)) f(k).value = sent.get(k);
+  if ([...f("package").options].some((o) => o.value === sent.get("package"))) f("package").value = sent.get("package");
+  if ([...f("revisions").options].some((o) => o.value === sent.get("revisions"))) f("revisions").value = sent.get("revisions");
+  const sentAddons = (sent.get("addons") || "").split("|");
+  form.querySelectorAll('[name="addon"]').forEach((a) => (a.checked = sentAddons.includes(a.value)));
+  if (f("tour")) f("tour").checked = sent.get("tour") === "1";
+
+  // What each deliverable is, in a sentence.
+  const WHAT = {
+    "Zillow 3D tour": "A Zillow 3D Home tour of the property, published to its Zillow listing.",
+    "Zillow plan": "The Zillow floor plan generated from that tour.",
+    "Branded Realsee tour": "A branded 3D tour of the property, captured with a LiDAR scanner and hosted on Realsee, delivered as a link to share or embed.",
+    "Marketing floor plan": "A custom-drafted marketing floor plan of the property, delivered as PDF and image files.",
+  };
+  const longDate = (iso) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) : "");
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+  const render = () => {
+    const pkg = f("package").value, plans = isPlans(pkg);
+    contractPage.querySelector("[data-contract-plans]").hidden = !plans;
+    const addons = plans ? [...form.querySelectorAll('[name="addon"]:checked')].map((a) => a.value) : [];
+    const job = {
+      pkg, addons, sqft: Number(f("sqft").value) || 0,
+      changes: plans ? Number(f("changes").value) || 0 : 0,
+      revisions: plans ? Number(f("revisions").value) || 0 : 0,
+      tour: plans && !!f("tour")?.checked,
+    };
+    const q = quote(job);
+    const tier = pricing.tiers.find((t) => t.name === pkg);
+    const layout = plans ? pricing.plans.addons.find((a) => a.per === "changes" && addons.includes(a.name)) : null;
+    const hourly = Number(f("hourly").value) || 0, meetings = Number(f("meetings").value) || 0, meetingFee = Number(f("meetingFee").value) || 0;
+    const days = Number(f("paymentDays").value) || 0, deposit = Number(f("deposit").value) || 0;
+
+    // Scope: one line per deliverable of this job.
+    const scope = plans
+      ? [
+          "Schematic plans of the existing conditions: a dimensioned plan of every level of the building, drawn from the scan.",
+          ...pricing.plans.addons.filter((a) => addons.includes(a.name)).map((a) =>
+            a === layout
+              ? `${a.name}: a schematic plan of proposed changes to about ${sqftText(job.changes)}, being the first layout${job.revisions ? ` and ${plural(job.revisions, "additional revision")}` : ""}.`
+              : `${a.name}${a.text ? `: ${a.text.charAt(0).toLowerCase()}${a.text.slice(1)}` : "."}`
+          ),
+          ...(job.tour ? [WHAT["Branded Realsee tour"]] : []),
+        ]
+      : (tier?.deliverables || []).map((d) => WHAT[d] || d);
+    // Who hosts this job's tours, if it has any.
+    const named = plans ? (job.tour ? ["Branded Realsee tour"] : []) : tier?.deliverables || [];
+    const hosts = [named.some((d) => /zillow.*tour/i.test(d)) ? "Zillow" : "", named.some((d) => /realsee/i.test(d)) ? "Realsee" : ""].filter(Boolean);
+    const hasMarketing = (tier?.deliverables || []).some((d) => /plan/i.test(d));
+
+    const total = q ? q.once + q.hosting : 0;
+    const fees = q && q.lines.length
+      ? `<table class="contract-fees"><tbody>${q.lines.map((l) => `<tr><th scope="row">${esc(l.label)}${l.detail ? `<span>${esc(l.detail)}</span>` : ""}</th><td>${money(l.amount)}</td></tr>`).join("")}
+          <tr class="contract-total"><th scope="row">${q.hosting ? "Total, including the first month of hosting" : "Total"}</th><td>${money(total)}</td></tr></tbody></table>`
+      : `<p>To be agreed in writing before work starts.</p>`;
+
+    // Only the sections this job needs, numbered as they come. The
+    // additional-work section is referred to by number, so number it first.
+    const sections = [];
+    const add = (title, html) => sections.push({ title, html });
+    const extraNo = 3 + (q?.hosting ? 1 : 0) + (layout ? 1 : 0) + (plans && meetings ? 1 : 0) + 1;
+    add("Scope of work", `<p>${esc(C.business)} will scan the property and deliver:</p><ul>${scope.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p>Anything not listed here is outside this agreement.</p>`);
+    add("Site visit", `<p>${esc(C.business)} will scan the property in one visit, at a time agreed with the Client. The Client will arrange access to every space to be scanned and have it ready: lights on, and rooms clear enough to scan. If a return visit is needed because the property could not be accessed or was not ready, it is additional work (section ${extraNo}).</p>`);
+    add("Fees and payment", `${fees}
+      <p>These fees are based on ${job.sqft ? esc(sqftText(job.sqft)) : "the square footage"}${layout && job.changes ? ` and ${esc(sqftText(job.changes))} of proposed changes` : ""}, as given by the Client. If the area scanned differs by more than 10%, the fees are recalculated at the same rates.</p>
+      <p>${deposit && total ? `A deposit of ${deposit}% (${money((total * deposit) / 100)}) is due before the site visit. The balance is invoiced on delivery. ` : "The work is invoiced on delivery. "}Invoices are due within ${days} days.</p>`);
+    if (q?.hosting) add("Tour hosting", `<p>The branded tour is hosted on Realsee. The first month is included in the fees above. After that, hosting is ${money(q.hosting)} a month, billed monthly, until the Client cancels it. When hosting is cancelled the tour's link stops working.</p>`);
+    if (layout) add("Revisions", `<p>The proposed layout includes the first layout${job.revisions ? ` and ${plural(job.revisions, "additional revision")}` : " and no additional revisions"}. A revision is one consolidated set of the Client's comments on the latest layout, worked into the drawings and returned once. Comments that arrive after a revision has been started count towards the next one. Further revisions, and changes to the area or the brief of the proposed work, are additional work (section ${extraNo}).</p>`);
+    if (plans && meetings) add("Meetings", `<p>${plural(meetings, "meeting")} with the Client ${meetings === 1 ? "is" : "are"} included, in person or by video, of up to an hour each. The site visit is not one of them.${meetingFee ? ` Further meetings are ${money(meetingFee)} each.` : ""}</p>`);
+    add("Additional work", `<p>Work outside this agreement is done only once the Client has approved it. It is billed at ${money(hourly)} an hour, in half-hour increments, with any materials and outside costs charged at cost.</p>`);
+    const limits = [
+      ...(hasMarketing ? [C.marketingNote] : []),
+      ...(plans && C.plansNote ? [C.plansNote] : []),
+      ...(hosts.length ? [`The ${hosts.length > 1 ? "tours are" : "tour is"} hosted by ${hosts.join(" and ")}, not by ${C.business}. Whether ${hosts.length > 1 ? "they stay" : "it stays"} available, and how ${hosts.length > 1 ? "they look and work" : "it looks and works"}, is up to ${hosts.length > 1 ? "those services" : "that service"}.`] : []),
+    ];
+    if (limits.length) add("Accuracy and limits", limits.map((x) => `<p>${esc(x)}</p>`).join(""));
+    add("Use of the work", `<p>Once paid in full, the Client may use everything delivered to ${plans ? "plan, price and carry out work at" : "market"} the property. ${esc(C.business)} keeps the scan, and may use it to do further work for the property.${f("portfolio").checked ? ` ${esc(C.business)} may show the work in its portfolio and marketing, without the Client's name or the street address, unless the Client asks otherwise in writing.` : ""}</p>`);
+    add("Liability", `<p>${esc(C.business)}'s liability under this agreement is limited to the fees paid under it.</p>`);
+    add("Changes and cancellation", `<p>Either party may reschedule the site visit with 24 hours' notice. The Client may cancel at any time, and pays for the work done up to then. Changes to this agreement are made in writing; email is enough.${C.law ? ` This agreement is governed by the laws of ${esc(C.law)}.` : ""}</p>`);
+    if (f("special").value.trim()) add("Special terms", f("special").value.trim().split(/\n+/).map((x) => `<p>${esc(x)}</p>`).join(""));
+
+    const client = [f("name").value.trim() || "________________", f("company").value.trim()].filter(Boolean).join(", ");
+    const reach = [f("email").value.trim(), f("phone").value.trim()].filter(Boolean).join(" · ");
+    paper.innerHTML = `
+      <header class="contract-head">
+        <p class="contract-kicker">${esc(C.business)}</p>
+        <h1>Service agreement</h1>
+        <p>${esc(longDate(f("date").value))}</p>
+      </header>
+      <p>This agreement is between <strong>${esc(C.business)}</strong> (${esc([C.owner, "Philadelphia, PA", C.email, C.phone].filter(Boolean).join(" · "))}) and <strong>${esc(client)}</strong>${reach ? ` (${esc(reach)})` : ""}, the Client, for the property at <strong>${esc(f("address").value.trim() || "________________")}</strong>.</p>
+      ${sections.map((s, i) => `<section><h2>${i + 1}. ${esc(s.title)}</h2>${s.html}</section>`).join("")}
+      <div class="contract-sign">
+        <div><p class="contract-line"></p><p>${esc(C.owner || C.business)}, ${esc(C.business)}</p><p class="contract-line contract-date"></p><p>Date</p></div>
+        <div><p class="contract-line"></p><p>${esc(client)}</p><p class="contract-line contract-date"></p><p>Date</p></div>
+      </div>`;
+    const who = f("name").value.trim();
+    document.title = `Service agreement${who ? ` - ${who}` : ""}`;
+  };
+  form.addEventListener("input", render);
+  form.addEventListener("change", render);
+  form.addEventListener("submit", (e) => e.preventDefault());
+  contractPage.querySelector("[data-contract-print]").addEventListener("click", () => print());
+  // Another booking's link opened in the same tab: start again from it.
+  addEventListener("hashchange", () => location.reload());
+  render();
+}

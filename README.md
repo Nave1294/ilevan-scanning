@@ -58,3 +58,13 @@ details, and schematic plan pricing as one price list. Both draw on the same
 content as desktop: prices, each tier's "One-line summary (phones)", and the
 comparison points whose package label matches the tier's name. Desktop never
 shows any of it.
+
+## Contract page
+
+`contract.html` is not linked from the site and asks not to be indexed. Each
+booking email has a "Contract draft" link to it with that job after the `#`
+(never sent to a server). The page fills in a service agreement for that job,
+with only the sections it needs, priced from the same numbers as the site.
+Fields on the left change the job or the terms; the contract can also be
+edited in place; then print or save as a PDF. Defaults (hourly rate, meetings,
+payment terms) are under "Contract defaults" in the dashboard's Site text.

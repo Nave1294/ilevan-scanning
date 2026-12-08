@@ -191,6 +191,18 @@ content:
                       - { name: percentOver, label: "% of the price above the threshold", type: number }
           - { name: tourHosting, label: Branded tour hosting ($/mo), type: number, description: "Schematic plan clients can keep the branded Realsee tour from the same scan for this monthly fee. 0 hides the option." }
           - { name: note, label: Note under the section, type: text }
+      - name: contract
+        label: Contract defaults
+        type: object
+        description: "Starting values for the contract page that each booking email links to. Each can be changed on a single contract before printing."
+        fields:
+          - { name: owner, label: Your name on the contract, type: string }
+          - { name: hourly, label: Additional work ($/hour), type: number }
+          - { name: meetingFee, label: Extra meeting ($), type: number }
+          - { name: meetings, label: Meetings included (renovation and addition jobs), type: number }
+          - { name: paymentDays, label: Invoices due within (days), type: number }
+          - { name: depositPercent, label: Deposit (%), type: number, description: "0 for no deposit." }
+          - { name: law, label: Governing law (state), type: string }
       - name: steps
         label: How it works
         type: object

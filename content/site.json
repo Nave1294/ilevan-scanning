@@ -179,5 +179,14 @@
     "percent": 25
   },
   "backUrl": "https://nave1294.github.io/",
-  "backLabel": "Back to evanthalheimer"
+  "backLabel": "Back to evanthalheimer",
+  "contract": {
+    "owner": "Evan Thalheimer",
+    "hourly": 95,
+    "meetingFee": 150,
+    "meetings": 3,
+    "paymentDays": 14,
+    "depositPercent": 0,
+    "law": "Pennsylvania"
+  }
 }

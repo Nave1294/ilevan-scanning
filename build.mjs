@@ -360,6 +360,7 @@ const pricing = {
         addons: (plans.addons || []).map((a) => ({
           name: String(a.name || ""), flat: num(a.flat), rate: num(a.rate), min: num(a.min),
           per: a.per === "changes" ? "changes" : "building",
+          text: String(a.text || ""),
           // Additional revisions, one entry per round: a share of this
           // add-on's price up to a threshold, a smaller share above it.
           revisions: (a.revisions?.steps || []).flatMap((st) =>
@@ -584,7 +585,7 @@ const backLink = backUrl
   ? `<a class="back-link" href="${esc(backUrl)}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>${esc(site.backLabel || "Back")}</a>`
   : "";
 
-const page = ({ title, desc = description, home = false, path = "", body }) => {
+const page = ({ title, desc = description, home = false, path = "", body, noindex = false }) => {
   const at = home ? "" : "index.html";
   return `<!doctype html>
 <html lang="en">
@@ -592,6 +593,7 @@ const page = ({ title, desc = description, home = false, path = "", body }) => {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title}</title>
+  ${noindex ? '<meta name="robots" content="noindex, nofollow">' : ""}
   <meta name="description" content="${desc}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="${name}">
@@ -756,6 +758,7 @@ const book = page({
           <input type="hidden" name="Deliverables" value="" data-book-deliverables>
           <input type="hidden" name="Estimate" value="" data-book-estimate-field>
           <input type="hidden" name="Price breakdown" value="" data-book-breakdown-field>
+          <input type="hidden" name="Contract draft" value="" data-book-contract>
 
           <fieldset>
             <legend>Your job</legend>
@@ -851,6 +854,66 @@ const thanks = page({
     </section>`,
 });
 
+// The contract page: not linked from anywhere on the site and not indexed.
+// Each booking email carries a link to it with that job after the #, which
+// the browser keeps to itself, so the details never reach a server. It
+// fills in a contract for that job alone (js/main.js), for Evan to check,
+// adjust and print or save as a PDF.
+const terms = site.contract || {};
+const contractData = {
+  business: name, owner: String(terms.owner || ""), email, phone, area: String(site.area || ""),
+  hourly: num(terms.hourly), meetingFee: num(terms.meetingFee), meetings: num(terms.meetings),
+  paymentDays: num(terms.paymentDays), deposit: num(terms.depositPercent), law: String(terms.law || ""),
+  marketingNote: "Zillow plans and marketing floor plans are approximate and for marketing purposes only.",
+  plansNote: String(plans.note || ""),
+};
+const cfield = (id, label, input) => `<label class="cfield" for="c-${id}"><span>${label}</span>${input}</label>`;
+const contract = page({
+  path: "contract.html",
+  title: `Contract · ${name}`,
+  noindex: true,
+  body: `    <section class="section contract-page" data-contract>
+      <script type="application/json" id="contract-data">${JSON.stringify(contractData).replace(/</g, "\\u003c")}</script>
+      <div class="wrap contract-layout">
+        <form class="contract-controls" data-contract-form autocomplete="off">
+          <h1>Contract</h1>
+          <p class="hint">Filled in from the booking. Check it, change anything here, then print or save it as a PDF. You can also click into the contract and edit its wording directly; changing a field here rebuilds it.</p>
+          <p><button class="button" type="button" data-contract-print>Print or save as PDF</button></p>
+          <fieldset><legend>Client</legend>
+            ${cfield("name", "Name", `<input id="c-name" name="name" type="text">`)}
+            ${cfield("company", "Company", `<input id="c-company" name="company" type="text">`)}
+            ${cfield("email", "Email", `<input id="c-email" name="email" type="text">`)}
+            ${cfield("phone", "Phone", `<input id="c-phone" name="phone" type="text">`)}
+            ${cfield("address", "Property address", `<input id="c-address" name="address" type="text">`)}
+            ${cfield("date", "Date", `<input id="c-date" name="date" type="date">`)}
+          </fieldset>
+          <fieldset><legend>Job</legend>
+            ${cfield("package", "Package", `<select id="c-package" name="package">
+              ${[...(site.tiers || []).map((t) => t.name), ...(plans.name ? [PLANS_PACKAGE] : [])].map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("\n              ")}
+            </select>`)}
+            ${cfield("sqft", "Building (sq ft)", `<input id="c-sqft" name="sqft" type="number" min="0" step="1">`)}
+            <div data-contract-plans>
+              ${(plans.addons || []).map((a) => `<label class="check"><input type="checkbox" name="addon" value="${esc(a.name)}"> ${esc(a.name)}</label>`).join("\n              ")}
+              ${tourHosting ? `<label class="check"><input type="checkbox" name="tour"> Branded Realsee tour</label>` : ""}
+              ${cfield("changes", "Proposed changes (sq ft)", `<input id="c-changes" name="changes" type="number" min="0" step="1">`)}
+              ${cfield("revisions", "Additional revisions", `<select id="c-revisions" name="revisions">${Array.from({ length: maxRevisions + 1 }, (_, n) => `<option value="${n}">${n || "None"}</option>`).join("")}</select>`)}
+            </div>
+          </fieldset>
+          <fieldset><legend>Terms</legend>
+            ${cfield("hourly", "Additional work ($/hour)", `<input id="c-hourly" name="hourly" type="number" min="0" step="1">`)}
+            ${cfield("meetings", "Meetings included", `<input id="c-meetings" name="meetings" type="number" min="0" step="1">`)}
+            ${cfield("meetingFee", "Extra meeting ($)", `<input id="c-meetingFee" name="meetingFee" type="number" min="0" step="1">`)}
+            ${cfield("paymentDays", "Invoices due within (days)", `<input id="c-paymentDays" name="paymentDays" type="number" min="0" step="1">`)}
+            ${cfield("deposit", "Deposit (%)", `<input id="c-deposit" name="deposit" type="number" min="0" max="100" step="5">`)}
+            <label class="check"><input type="checkbox" name="portfolio" checked> May show the work in the portfolio</label>
+            ${cfield("special", "Special terms", `<textarea id="c-special" name="special" rows="3"></textarea>`)}
+          </fieldset>
+        </form>
+        <article class="contract-paper" data-contract-paper contenteditable="true" spellcheck="true"></article>
+      </div>
+    </section>`,
+});
+
 if (!email) console.warn("Warning: no email in content/site.json, so the booking form has nowhere to send.");
 
 /* ---------- write ---------- */
@@ -859,6 +922,7 @@ mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, "index.html"), home);
 writeFileSync(join(OUT, "book.html"), book);
 writeFileSync(join(OUT, "thanks.html"), thanks);
+writeFileSync(join(OUT, "contract.html"), contract);
 writeFileSync(join(OUT, ".nojekyll"), "");
 for (const dir of ["css", "js", "assets"]) {
   if (existsSync(join(ROOT, dir))) cpSync(join(ROOT, dir), join(OUT, dir), { recursive: true });
