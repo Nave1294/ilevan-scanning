@@ -835,6 +835,7 @@ const book = page({
           <div class="send-error" role="alert" hidden data-book-error>
             <p><strong>That didn't go through.</strong> The form service had a problem, so nothing was sent. Your answers are still here. Email them instead, or try again in a minute.</p>
             <p class="send-error-actions"><a class="button" href="#" data-book-mailto>Email this booking</a> <button class="text-link" type="submit">Try again</button></p>
+            <p class="send-error-why" data-book-why></p>
           </div>
           <p class="hint">This sends your details to ${name} by email. We'll reply to confirm; nothing is booked until we do.</p>
         </form>

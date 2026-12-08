@@ -1391,13 +1391,17 @@ if (booking) {
       showScreen(true);
       loader?.start();
       const data = new FormData(booking);
-      let ok = false;
+      let ok = false, why = "";
       try {
         const res = await fetch(booking.dataset.ajax, { method: "POST", body: data, headers: { Accept: "application/json" } });
         const body = await res.json().catch(() => ({}));
         ok = res.ok && String(body.success) === "true";
-      } catch {
+        // What the form service said, shown with the error so a failure
+        // can be diagnosed.
+        if (!ok) why = [`${res.status}`, body.message || body.error || ""].filter(Boolean).join(": ");
+      } catch (err) {
         ok = false;
+        why = `Couldn't reach the form service (${err?.message || "network error"})`;
       }
       if (ok) {
         // Coming back with the Back button restores this page as it was
@@ -1418,6 +1422,7 @@ if (booking) {
       mailto.href = `mailto:${booking.dataset.mailto}?subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(lines.join("\n"))}`;
       loader?.stop();
       showScreen(false);
+      failed.querySelector("[data-book-why]").textContent = why ? `Form service said: ${why}` : "";
       failed.hidden = false;
       send.disabled = false;
       send.textContent = "Send booking request";
