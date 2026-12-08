@@ -214,4 +214,5 @@ content:
       - { name: about, label: About, type: text }
       - { name: area, label: Area served, type: string }
       - { name: email, label: Email, type: string }
+      - { name: web3formsKey, label: Web3Forms access key, type: string, description: "From web3forms.com, sent to your email. With it, bookings are sent through Web3Forms; leave blank to use FormSubmit. Safe to be public: it can only send to your inbox." }
       - { name: phone, label: Phone, type: string, description: Optional. Leave blank to hide. }

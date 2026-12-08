@@ -1260,7 +1260,7 @@ if (booking) {
   const sentEstimate = booking.querySelector("[data-book-estimate-field]");
   const sentBreakdown = booking.querySelector("[data-book-breakdown-field]");
   const sentContract = booking.querySelector("[data-book-contract]");
-  const subject = booking.querySelector('input[name="_subject"]');
+  const subject = booking.querySelector("[data-book-subject]");
   const addonsBox = booking.querySelector("[data-addons]");
   const addons = [...booking.querySelectorAll("[data-addon]")];
   const tour = booking.querySelector("[data-tour]");
@@ -1418,7 +1418,9 @@ if (booking) {
       }
       // Everything the visitor filled in, as a ready-to-send email. Fields
       // starting with _ are the form service's settings, not answers.
-      const lines = [...data.entries()].filter(([k, v]) => !k.startsWith("_") && String(v).trim()).map(([k, v]) => `${k}: ${v}`);
+      // The form service's own settings aren't part of the booking.
+      const service = new Set(["access_key", "subject", "from_name", "redirect", "botcheck"]);
+      const lines = [...data.entries()].filter(([k, v]) => !k.startsWith("_") && !service.has(k) && String(v).trim()).map(([k, v]) => `${k}: ${v}`);
       mailto.href = `mailto:${booking.dataset.mailto}?subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(lines.join("\n"))}`;
       loader?.stop();
       showScreen(false);

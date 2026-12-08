@@ -57,6 +57,9 @@ const work = readdirSync(join(ROOT, "content/work"))
 
 /* ---------- pieces ---------- */
 const email = String(site.email || "").trim();
+// Bookings go through Web3Forms when there's an access key (it can only
+// send to this inbox, so it's safe in the page), otherwise FormSubmit.
+const formKey = String(site.web3formsKey || "").trim();
 const phone = String(site.phone || "").trim();
 const mailto = email ? `mailto:${email}?subject=${encodeURIComponent("Scan enquiry")}` : "#contact";
 
@@ -747,13 +750,21 @@ const book = page({
           </div>
         </div>
 
-        <form class="booking" action="https://formsubmit.co/${esc(email)}" method="POST" data-booking
+        ${formKey
+          ? `<form class="booking" action="https://api.web3forms.com/submit" method="POST" data-booking
+          data-ajax="https://api.web3forms.com/submit" data-mailto="${esc(email)}">
+          <input type="hidden" name="access_key" value="${esc(formKey)}">
+          <input type="hidden" name="subject" value="New scan booking" data-book-subject>
+          <input type="hidden" name="from_name" value="${name} website">
+          <input type="hidden" name="redirect" value="" data-next>
+          <input class="honey" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">`
+          : `<form class="booking" action="https://formsubmit.co/${esc(email)}" method="POST" data-booking
           data-ajax="https://formsubmit.co/ajax/${esc(email)}" data-mailto="${esc(email)}">
-          <input type="hidden" name="_subject" value="New scan booking">
+          <input type="hidden" name="_subject" value="New scan booking" data-book-subject>
           <input type="hidden" name="_template" value="table">
           <input type="hidden" name="_captcha" value="false">
           <input type="hidden" name="_next" value="" data-next>
-          <input class="honey" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <input class="honey" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">`}
 
           <input type="hidden" name="Deliverables" value="" data-book-deliverables>
           <input type="hidden" name="Estimate" value="" data-book-estimate-field>
