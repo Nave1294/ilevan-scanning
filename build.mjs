@@ -416,8 +416,8 @@ const builderSection = `<section class="section section-alt" id="builder" aria-l
           </fieldset>
           <fieldset class="q" data-show="plans" hidden>
             <legend>What do you need drawn?</legend>
-            ${choice("need", "asfound", "As-found plans of the building as it is")}
-            ${choice("need", "design", "Plans to design changes from")}
+            ${choice("need", "asfound", "Existing conditions")}
+            ${choice("need", "design", "Existing conditions + addition or renovation")}
           </fieldset>
           <fieldset class="q" data-show="design" hidden>
             <legend>Add to the schematic plan? <span class="hint">A schematic plan of every level is included. Pick any extras, or none.</span></legend>

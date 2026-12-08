@@ -1443,10 +1443,10 @@ if (builder) {
   // Which package answers the questions, and why, in one line.
   const recommend = () => {
     const purpose = val("purpose");
-    // As-found: the schematic plans of every level as it stands, and
+    // Existing conditions only: the schematic plans of every level as it stands, and
     // nothing else; no extras, no virtual tour.
     if (purpose === "plans" && val("need") === "asfound")
-      return { pkg: pricing.plans.name, addons: [], tour: false, changes: 0, why: "As-found schematic plans of every level, drawn from the scan, with no virtual tour." };
+      return { pkg: pricing.plans.name, addons: [], tour: false, changes: 0, why: "Schematic plans of the existing conditions: every level as it stands, drawn from the scan, with no virtual tour." };
     if (purpose === "plans") {
       const addons = [...form.querySelectorAll("[data-builder-addon]:checked")].map((x) => x.value);
       const changes = Number(form.querySelector("[data-builder-changes]")?.value) || 0;
