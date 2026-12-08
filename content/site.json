@@ -129,11 +129,26 @@
       },
       {
         "name": "Proposed layout",
-        "text": "A schematic plan of proposed changes, such as a new layout or an addition, to work out and price the job.",
+        "text": "A schematic plan of proposed changes, such as a new layout or an addition, to work out and price the job. The first layout is included; add revisions as you need them.",
         "flat": 0,
         "rate": 1.8,
         "per": "changes",
-        "min": 350
+        "min": 350,
+        "revisions": {
+          "threshold": 1000,
+          "steps": [
+            {
+              "rounds": 2,
+              "percent": 40,
+              "percentOver": 20
+            },
+            {
+              "rounds": 2,
+              "percent": 60,
+              "percentOver": 30
+            }
+          ]
+        }
       }
     ],
     "note": "Schematic plans are for planning and discussion. They are not construction documents and are not prepared by a licensed architect. Verify dimensions on site before building.",

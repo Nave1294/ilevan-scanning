@@ -52,7 +52,12 @@ const priceLine = (label, x, area, areaLabel = "") => {
     : { label, detail, amount: raw };
 };
 
-const quote = ({ pkg, sqft, changes = 0, addons = [], tour = false }) => {
+// What each of `n` additional revisions of an add-on costs, given the add-on's
+// own price: a share of it up to a threshold, a smaller share above.
+const revisionPrices = (a, base, n) =>
+  (a.revisions || []).slice(0, n).map((r) => Math.round((r.pct * Math.min(base, r.upTo || base) + r.over * Math.max(0, base - (r.upTo || base))) * 100) / 100);
+
+const quote = ({ pkg, sqft, changes = 0, addons = [], tour = false, revisions = 0 }) => {
   const lines = [];
   const quoted = [];
   const waiting = [];
@@ -67,7 +72,21 @@ const quote = ({ pkg, sqft, changes = 0, addons = [], tour = false }) => {
       const perChanges = a.per === "changes";
       if (!priced(a)) quoted.push(a.name);
       else if (perChanges && !a.flat && !changes) waiting.push(a.name);
-      else lines.push(priceLine(a.name, a, perChanges ? changes : sqft, perChanges ? " of changes" : ""));
+      else {
+        const line = priceLine(a.name, a, perChanges ? changes : sqft, perChanges ? " of changes" : "");
+        lines.push(line);
+        // Additional revisions, as one line: "2 × $216 + $324".
+        const extra = revisionPrices(a, line.amount, revisions);
+        if (extra.length) {
+          const groups = [];
+          extra.forEach((x) => (groups.length && groups[groups.length - 1][0] === x ? groups[groups.length - 1][1]++ : groups.push([x, 1])));
+          lines.push({
+            label: `${extra.length} additional revision${extra.length > 1 ? "s" : ""}`,
+            detail: extra.length > 1 ? groups.map(([x, k]) => (k > 1 ? `${k} × ${money(x)}` : money(x))).join(" + ") : "",
+            amount: extra.reduce((sum, x) => sum + x, 0),
+          });
+        }
+      }
     });
     if (tour) hosting = p.tourHosting;
   } else {
@@ -109,14 +128,18 @@ const describe = (q, prefix = "Estimated ") => {
 
 // The deliverables for a job, as a list: the package's own, or for
 // schematic plans the base plan plus whatever was added.
-const deliverables = ({ pkg, addons = [], changes = 0, tour = false }) => {
+const deliverables = ({ pkg, addons = [], changes = 0, tour = false, revisions = 0 }) => {
   if (isPlans(pkg)) {
     const p = pricing.plans;
     const perChanges = new Set(p.addons.filter((a) => a.per === "changes").map((a) => a.name));
     return [
       p.base,
       ...p.addons.filter((a) => addons.includes(a.name)).map((a) =>
-        perChanges.has(a.name) && changes ? `${a.name} (${changes.toLocaleString("en-US")} sq ft of proposed changes)` : a.name
+        perChanges.has(a.name) && changes
+          ? `${a.name} (${changes.toLocaleString("en-US")} sq ft of proposed changes${
+              a.revisions?.length ? `, first layout${revisions ? ` + ${Math.min(revisions, a.revisions.length)} additional revision${revisions > 1 ? "s" : ""}` : ""}` : ""
+            })`
+          : a.name
       ),
       ...(tour ? [`Branded Realsee tour (${money(p.tourHosting)}/mo hosting)`] : []),
     ];
@@ -1243,6 +1266,8 @@ if (booking) {
   const extras = [...addons, ...(tour ? [tour] : [])];
   const changesField = booking.querySelector("[data-changes-field]");
   const changes = booking.querySelector("[data-book-changes]");
+  const revisionsField = booking.querySelector("[data-revisions-field]");
+  const revisions = booking.querySelector("[data-book-revisions]");
 
   // Arriving from a pricing card or the job builder:
   // ?package=Pro, plus &sqft=1500&addons=Elevations%20%26%20sections&tour=1.
@@ -1254,6 +1279,7 @@ if (booking) {
   addons.forEach((a) => (a.checked = wantedAddons.includes(a.dataset.name)));
   if (tour) tour.checked = params.get("tour") === "1";
   if (changes && Number(params.get("changes")) > 0) changes.value = Number(params.get("changes"));
+  if (revisions && [...revisions.options].some((o) => o.value === params.get("revisions"))) revisions.value = params.get("revisions");
   const kinds = { home: "Home", commercial: "Commercial or mixed-use", long: "Long-term rental", short: "Short-term rental" };
   if (kind && kinds[params.get("kind")]) kind.value = kinds[params.get("kind")];
 
@@ -1272,6 +1298,12 @@ if (booking) {
       changes.disabled = !needed;
       changes.required = needed;
     }
+    // Additional revisions, only while an add-on that offers them is ticked.
+    if (revisionsField) {
+      const offered = addons.some((a) => a.checked && "revisions" in a.dataset);
+      revisionsField.hidden = !offered;
+      revisions.disabled = !offered;
+    }
 
     const sqft = Number(size.value) || 0;
     const job = {
@@ -1279,6 +1311,7 @@ if (booking) {
       sqft,
       addons: addons.filter((a) => a.checked).map((a) => a.dataset.name),
       changes: changes && !changes.disabled ? Number(changes.value) || 0 : 0,
+      revisions: revisions && !revisions.disabled ? Number(revisions.value) || 0 : 0,
       tour: !!tour?.checked,
     };
     const items = deliverables(job);
@@ -1301,6 +1334,7 @@ if (booking) {
   pkg.addEventListener("change", update);
   size.addEventListener("input", update);
   changes?.addEventListener("input", update);
+  revisions?.addEventListener("change", update);
   // One last pass on submit, so the email can never carry a stale summary.
   booking.addEventListener("submit", update);
   update();
@@ -1405,12 +1439,14 @@ if (builder) {
       const changes = Number(form.querySelector("[data-builder-changes]")?.value) || 0;
       const tour = val("tour") === "yes";
       const perChanges = new Set(pricing.plans.addons.filter((a) => a.per === "changes").map((a) => a.name));
+      const revisions = form.querySelector("[data-builder-addon][data-revisions]:checked") ? Number(val("revisions")) || 0 : 0;
+      const rounds = revisions ? ` and ${revisions} additional revision${revisions > 1 ? "s" : ""}` : "";
       const extras = [
-        ...addons.map((a) => (perChanges.has(a) ? `a ${a.toLowerCase()} for ${changes.toLocaleString("en-US")} sq ft of changes` : a.toLowerCase())),
+        ...addons.map((a) => (perChanges.has(a) ? `a ${a.toLowerCase()} for ${changes.toLocaleString("en-US")} sq ft of changes${rounds}` : a.toLowerCase())),
         ...(tour ? ["the branded Realsee tour"] : []),
       ];
       return {
-        pkg: pricing.plans.name, addons, tour, changes,
+        pkg: pricing.plans.name, addons, tour, changes, revisions,
         why: `A schematic plan of every level as it stands${extras.length ? `, with ${listJoin(extras)}` : ""}.`,
       };
     }
@@ -1453,6 +1489,18 @@ if (builder) {
     const needsChanges = purpose === "plans" && val("need") === "design" && !!form.querySelector("[data-builder-addon][data-per-changes]:checked");
     show("changes", answered && needsChanges);
     const changes = Number(form.querySelector("[data-builder-changes]")?.value) || 0;
+    // Additional revisions, once the changes area is in, each choice
+    // showing what it adds.
+    const revised = purpose === "plans" && val("need") === "design" ? form.querySelector("[data-builder-addon][data-revisions]:checked") : null;
+    show("revisions", answered && !!revised && changes > 0);
+    if (revised && changes > 0) {
+      const a = pricing.plans.addons.find((x) => x.name === revised.value);
+      const base = priceLine(a.name, a, changes).amount;
+      form.querySelectorAll("[data-revision-chip]").forEach((chip) => {
+        const n = Number(chip.dataset.revisionChip);
+        chip.textContent = n ? `${n} (+${money(revisionPrices(a, base, n).reduce((sum, x) => sum + x, 0))})` : "None";
+      });
+    }
 
     const sqft = Number(form.querySelector("[data-builder-sqft]").value) || 0;
     const rec = answered && sqft > 0 && (!needsChanges || changes > 0) ? recommend() : null;
@@ -1502,6 +1550,7 @@ if (builder) {
     if (rec.addons?.length) link.set("addons", rec.addons.join("|"));
     if (rec.tour) link.set("tour", "1");
     if (needsChanges) link.set("changes", String(changes));
+    if (rec.revisions) link.set("revisions", String(rec.revisions));
     if (purpose === "listing" && val("kind")) link.set("kind", val("kind"));
     if (purpose === "rental" && val("rental")) link.set("kind", val("rental"));
     const book = result.querySelector("[data-builder-book]");

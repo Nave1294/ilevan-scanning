@@ -360,6 +360,11 @@ const pricing = {
         addons: (plans.addons || []).map((a) => ({
           name: String(a.name || ""), flat: num(a.flat), rate: num(a.rate), min: num(a.min),
           per: a.per === "changes" ? "changes" : "building",
+          // Additional revisions, one entry per round: a share of this
+          // add-on's price up to a threshold, a smaller share above it.
+          revisions: (a.revisions?.steps || []).flatMap((st) =>
+            Array.from({ length: num(st.rounds) }, () => ({ pct: num(st.percent) / 100, over: num(st.percentOver) / 100, upTo: num(a.revisions.threshold) }))
+          ),
         })),
       }
     : null,
@@ -369,7 +374,9 @@ const pricingScript = `<script type="application/json" id="pricing-data">${JSON.
 const choice = (name, value, label, extra = "") =>
   `<label class="chip"><input type="radio" name="${name}" value="${value}"${extra}><span>${label}</span></label>`;
 const tick = (a) =>
-  `<label class="chip"><input type="checkbox" data-builder-addon value="${esc(a.name)}"${a.per === "changes" ? " data-per-changes" : ""}><span>${esc(a.name)}</span></label>`;
+  `<label class="chip"><input type="checkbox" data-builder-addon value="${esc(a.name)}"${a.per === "changes" ? " data-per-changes" : ""}${a.revisions?.steps?.length ? " data-revisions" : ""}><span>${esc(a.name)}</span></label>`;
+// How many additional revisions can be added, across the add-ons that offer them.
+const maxRevisions = Math.max(0, ...(plans.addons || []).map((a) => (a.revisions?.steps || []).reduce((n, st) => n + num(st.rounds), 0)));
 
 const builderSection = `<section class="section section-alt" id="builder" aria-labelledby="builder-heading" hidden data-builder>
       <div class="wrap builder">
@@ -428,6 +435,10 @@ const builderSection = `<section class="section section-alt" id="builder" aria-l
             <legend><label for="builder-changes">Square footage of proposed changes</label> <span class="hint">The area you're reworking or adding, e.g. a 300 sq ft kitchen and dining room.</span></legend>
             <input id="builder-changes" type="number" inputmode="numeric" min="1" step="10" placeholder="e.g. 300" data-builder-changes>
           </fieldset>
+          ${maxRevisions ? `<fieldset class="q" data-show="revisions" hidden>
+            <legend>Additional revisions? <span class="hint">The first proposed layout is included. Add rounds of revisions to it.</span></legend>
+            ${Array.from({ length: maxRevisions + 1 }, (_, n) => `<label class="chip"><input type="radio" name="revisions" value="${n}"${n ? "" : " checked"}><span data-revision-chip="${n}">${n || "None"}</span></label>`).join("\n            ")}
+          </fieldset>` : ""}
         </form>
         <div class="builder-result" aria-live="polite" data-builder-result hidden>
           <span class="compare-tag">We'd suggest</span>
@@ -758,7 +769,7 @@ const book = page({
               <span class="addons-label">Add to the schematic plan</span>
               ${plans.addons
                 .map(
-                  (a) => `<label class="check"><input type="checkbox" data-addon data-name="${esc(a.name)}"${a.per === "changes" ? " data-per-changes" : ""}> ${esc(a.name)}</label>`
+                  (a) => `<label class="check"><input type="checkbox" data-addon data-name="${esc(a.name)}"${a.per === "changes" ? " data-per-changes" : ""}${a.revisions?.steps?.length ? " data-revisions" : ""}> ${esc(a.name)}</label>`
                 )
                 .join("\n              ")}
               ${tourHosting ? `<label class="check"><input type="checkbox" data-tour> Branded Realsee tour from the same scan (+${money(tourHosting)}/mo hosting)</label>` : ""}
@@ -776,6 +787,13 @@ const book = page({
               <input id="changes" name="Proposed changes (sq ft)" type="number" inputmode="numeric" min="1" step="1" data-book-changes disabled>
               <p class="hint">The area you're reworking or adding.</p>
             </div>
+            ${maxRevisions ? `<div class="field" hidden data-revisions-field>
+              <label for="revisions">Additional revisions</label>
+              <select id="revisions" name="Additional revisions" data-book-revisions disabled>
+                ${Array.from({ length: maxRevisions + 1 }, (_, n) => `<option value="${n}">${n ? n : "None, just the first layout"}</option>`).join("\n                ")}
+              </select>
+              <p class="hint">The first proposed layout is included.</p>
+            </div>` : ""}
             <div class="job-summary" hidden data-book-summary>
               <span class="compare-tag">You're booking</span>
               <ul data-book-list></ul>
