@@ -88,6 +88,7 @@
         "tag": "Basic",
         "points": [
           "Built for your Zillow listing, where it sits alongside the photos, with a Zillow plan generated from the tour.",
+          "Shows on Redfin too: Zillow shares its 3D tours to Redfin listings automatically.",
           "Zillow is a residential marketplace, so the tour suits homes rather than commercial or mixed-use space.",
           "Plays in Zillow's viewer, with Zillow's look and branding. There's no room for your logo or contact details.",
           "Shareable by link, but every view runs on Zillow's platform and is presented their way.",
@@ -107,7 +108,7 @@
         "featured": true
       }
     ],
-    "both": "Complete gets you both: the Zillow tour for your Zillow listing, and the branded tour for everywhere else."
+    "both": "Complete gets you both: the Zillow tour for Zillow and Redfin, and the branded tour for everywhere else."
   },
   "plans": {
     "kicker": "For renovations and additions",
